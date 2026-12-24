@@ -1,0 +1,80 @@
+name: Automation smoke tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [selenium, serenity, playwright-js, playwright-java, cypress]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        if: matrix.suite == 'selenium' || matrix.suite == 'serenity' || matrix.suite == 'playwright-java'
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Install JavaScript dependencies
+        if: matrix.suite == 'playwright-js' || matrix.suite == 'cypress'
+        run: npm ci
+      - name: Install Playwright browser
+        if: matrix.suite == 'playwright-js'
+        run: npx playwright install --with-deps chromium
+      - name: Install Playwright Java browser
+        if: matrix.suite == 'playwright-java'
+        run: >-
+          mvn --batch-mode -pl suites/playwright-java
+          org.codehaus.mojo:exec-maven-plugin:3.5.0:java
+          -Dexec.classpathScope=test
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          "-Dexec.args=install --with-deps chromium"
+      - name: Install Cypress binary
+        if: matrix.suite == 'cypress'
+        run: npx cypress install
+      - name: Start fixture
+        run: |
+          node fixture/server.js > fixture.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat fixture.log
+          exit 1
+      - name: Run Selenium / TestNG
+        if: matrix.suite == 'selenium'
+        run: mvn --batch-mode -pl suites/selenium test
+      - name: Run Serenity / Cucumber
+        if: matrix.suite == 'serenity'
+        run: mvn --batch-mode -pl suites/serenity verify
+      - name: Run Playwright JS / Cucumber
+        if: matrix.suite == 'playwright-js'
+        run: npm run test:playwright
+      - name: Run Playwright Java / Cucumber
+        if: matrix.suite == 'playwright-java'
+        run: mvn --batch-mode -pl suites/playwright-java test
+      - name: Run Cypress / Cucumber
+        if: matrix.suite == 'cypress'
+        run: npm run test:cypress
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.suite }}
+          if-no-files-found: warn
+          path: |
+            reports/${{ matrix.suite }}/
+            suites/${{ matrix.suite }}/target/cucumber-report.html
+            suites/${{ matrix.suite }}/target/cucumber-report.json
+            suites/${{ matrix.suite }}/target/surefire-reports/
+            suites/${{ matrix.suite }}/target/failsafe-reports/
+            suites/${{ matrix.suite }}/target/site/serenity/
+            cypress/screenshots/
+            fixture.log

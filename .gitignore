@@ -1,0 +1,10 @@
+node_modules/
+target/
+playwright-report/
+test-results/
+/reports/
+cypress/screenshots/
+cypress/videos/
+.env
+.env.*
+!.env.example

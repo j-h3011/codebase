@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Automation fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Automation fixture</h1>
+      <form id="greeting-form">
+        <label for="name">Name</label>
+        <input id="name" name="name" required>
+        <button type="submit">Greet</button>
+      </form>
+      <p id="result" role="status"></p>
+    </main>
+    <script>
+      document.getElementById("greeting-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        document.getElementById("result").textContent =
+          `Hello, ${document.getElementById("name").value}!`;
+      });
+    </script>
+  </body>
+</html>

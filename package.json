@@ -1,0 +1,33 @@
+{
+  "name": "self-heal-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser automation examples for the self-heal application",
+  "engines": {
+    "node": "^22.0.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "fixture": "node fixture/server.js",
+    "test:playwright": "cucumber-js --config suites/playwright-js/cucumber.cjs",
+    "test:cypress": "cypress run --browser chrome --config-file suites/cypress/cypress.config.cjs"
+  },
+  "cypress-cucumber-preprocessor": {
+    "stepDefinitions": ["suites/cypress/steps/**/*.js"],
+    "html": {
+      "enabled": true,
+      "output": "reports/cypress/cucumber-report.html"
+    },
+    "json": {
+      "enabled": true,
+      "output": "reports/cypress/cucumber-report.json"
+    }
+  },
+  "devDependencies": {
+    "@badeball/cypress-cucumber-preprocessor": "28.0.1",
+    "@bahmutov/cypress-esbuild-preprocessor": "2.2.8",
+    "@cucumber/cucumber": "13.3.0",
+    "cypress": "16.7.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}
