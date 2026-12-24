@@ -156,10 +156,10 @@ for JavaScript. Existing reports are retained alongside the selected report.
 
 | Value | Availability | Result |
 | --- | --- | --- |
-| `default` | All suites | The suite's existing reports (the default when omitted). |
+| `default` | All suites | Allure (backward-compatible alias for the default). |
 | `cucumber` | All suites | Cucumber HTML and JSON; Serenity also retains its native report. |
 | `serenity` | Serenity suite only | Serenity's native report. Other suites reject this value. |
-| `allure` | All suites | Allure results in addition to the existing reports. |
+| `allure` | All suites | Allure results (the default when omitted). |
 
 For example:
 
@@ -179,8 +179,8 @@ standalone reporter for the other suites.
 
 ### Allure reports
 
-The default reports remain enabled. To additionally record Allure results,
-set `report=allure` for Maven or `REPORT=allure` for JavaScript:
+Allure is the default report. Maven suites and JavaScript suites record Allure
+results when `report` or `REPORT` is omitted. It can also be selected explicitly:
 
 ```powershell
 mvn -pl suites/selenium "-Dreport=allure" clean test

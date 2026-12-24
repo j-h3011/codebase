@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       report:
-        description: Report format (Serenity uses default reports for other suites)
+        description: Report format (Serenity uses Allure for other suites)
         type: choice
-        options: [default, cucumber, serenity, allure]
-        default: default
+        options: [allure, default, cucumber, serenity]
+        default: allure
 
 jobs:
   smoke:
@@ -17,7 +17,7 @@ jobs:
     permissions:
       contents: read
     env:
-      REPORT: ${{ (inputs.report == 'serenity' && matrix.suite != 'serenity' && 'default') || inputs.report || 'default' }}
+      REPORT: ${{ (inputs.report == 'serenity' && matrix.suite != 'serenity' && 'allure') || (inputs.report == 'default' && 'allure') || inputs.report || 'allure' }}
     strategy:
       fail-fast: false
       matrix:
