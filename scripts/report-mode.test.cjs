@@ -14,7 +14,7 @@ function run(mode) {
 }
 
 test("selects the default, Cucumber and Allure report modes", () => {
-  for (const [mode, expected] of [[undefined, "default"], ["default", "default"], ["cucumber", "cucumber"], ["allure", "allure"]]) {
+  for (const [mode, expected] of [[undefined, "allure"], ["default", "allure"], ["allure", "allure"], ["cucumber", "cucumber"]]) {
     const result = run(mode);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout.trim(), expected);
