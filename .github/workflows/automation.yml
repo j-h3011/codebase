@@ -34,7 +34,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Install JavaScript dependencies
-        if: matrix.suite == 'playwright-js' || matrix.suite == 'cypress' || inputs.report == 'allure'
+        if: matrix.suite == 'playwright-js' || matrix.suite == 'cypress' || env.REPORT == 'allure'
         run: npm ci
       - name: Install Playwright browser
         if: matrix.suite == 'playwright-js'
