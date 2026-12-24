@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       report:
-        description: Report format
+        description: Report format (Serenity uses default reports for other suites)
         type: choice
         options: [default, cucumber, serenity, allure]
         default: default
@@ -14,12 +14,14 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
-      REPORT: ${{ inputs.report || 'default' }}
+      REPORT: ${{ (inputs.report == 'serenity' && matrix.suite != 'serenity' && 'default') || inputs.report || 'default' }}
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(inputs.report == 'serenity' && '["serenity"]' || '["selenium","serenity","playwright-js","playwright-java","cypress"]') }}
+        suite: [selenium, serenity, playwright-js, playwright-java, cypress]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,9 +50,9 @@ jobs:
       - name: Install Cypress binary
         if: matrix.suite == 'cypress'
         run: npx cypress install
-      - name: Test report selection
+      - name: Test report configuration
         if: matrix.suite == 'playwright-js'
-        run: node --test scripts/report-mode.test.cjs
+        run: node --test scripts/report-mode.test.cjs scripts/stage-pages.test.cjs
       - name: Start fixture
         run: |
           node fixture/server.js > fixture.log 2>&1 &
@@ -76,7 +78,7 @@ jobs:
         if: matrix.suite == 'cypress'
         run: npm run test:cypress
       - name: Generate Allure report
-        if: always() && inputs.report == 'allure'
+        if: always() && !cancelled() && env.REPORT == 'allure'
         shell: bash
         run: |
           case "${{ matrix.suite }}" in
@@ -86,8 +88,20 @@ jobs:
           if [ -d "$results" ]; then
             npx --no-install allure generate "$results" --output "reports/${{ matrix.suite }}/allure" --clean
           else
-            echo "::warning::No Allure results were produced."
+            echo "::error::No Allure results were produced."
+            exit 1
           fi
+      - name: Stage suite report for Pages
+        id: stage
+        if: always() && !cancelled()
+        run: node scripts/stage-pages.cjs "${{ matrix.suite }}" "$REPORT"
+      - name: Upload suite Pages report
+        if: always() && !cancelled() && steps.stage.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ matrix.suite }}
+          path: site/
+          if-no-files-found: error
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -104,3 +118,57 @@ jobs:
             suites/${{ matrix.suite }}/target/site/serenity/
             cypress/screenshots/
             fixture.log
+
+  publish-reports:
+    needs: smoke
+    if: always() && !cancelled() && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages-reports
+      cancel-in-progress: false
+    steps:
+      - name: Download suite reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pages-*
+          path: site
+          merge-multiple: true
+      - name: Verify reports and create index
+        shell: bash
+        run: |
+          suites=(selenium serenity playwright-js playwright-java cypress)
+          for suite in "${suites[@]}"; do
+            if [ ! -f "site/$suite/index.html" ]; then
+              echo "::error::Missing report for $suite; the existing Pages site will not be replaced."
+              exit 1
+            fi
+          done
+          {
+            echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Automation reports</title></head><body><h1>Automation reports</h1><ul>'
+            for suite in "${suites[@]}"; do
+              printf '<li><a href="%s/">%s</a></li>\n' "$suite" "$suite"
+            done
+            echo '</ul></body></html>'
+          } > site/index.html
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy reports
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Add report links to workflow summary
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          echo "## Automation reports" >> "$GITHUB_STEP_SUMMARY"
+          for suite in selenium serenity playwright-js playwright-java cypress; do
+            printf -- '- [%s](%s%s/)\n' "$suite" "${PAGE_URL%/}/" "$suite" >> "$GITHUB_STEP_SUMMARY"
+          done

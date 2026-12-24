@@ -130,6 +130,25 @@ and uploads reports as `reports-<suite>` artifacts, including after failures.
 It does not access the self-heal application or require application secrets.
 Reports and screenshots may contain application data; handle them accordingly.
 
+### GitHub Pages
+
+Each suite runs in its own matrix job. After all five finish, the workflow
+publishes their selected HTML reports to GitHub Pages, even when tests fail.
+The deployment job's **Actions summary** contains a link to each suite and the
+site index links to all five. Publication requires all five reports; missing
+reports prevent deployment rather than replacing the previous site with an
+incomplete one. Pull requests and non-default branches upload artifacts but do
+not deploy.
+
+An administrator must enable **Settings > Pages > Build and deployment >
+Source: GitHub Actions**. GitHub Pages for private repositories requires an
+eligible GitHub plan. **Pages sites can be publicly accessible even when the
+repository is private**: reports, screenshots, and test data must be safe to
+publish. If not, do not enable Pages; use the workflow artifacts instead.
+
+The site contains the latest successful deployment, not a history of runs.
+The workflow's test jobs still fail for the two intentional failure scenarios.
+
 ### Choosing a report
 
 Select a reporter using `-Dreport=<name>` for Maven, or `REPORT=<name>`
@@ -195,5 +214,6 @@ other sensitive test data. Serenity's own screenshots remain in its Serenity
 report and are not automatically attached to its Allure results.
 
 The GitHub Actions workflow offers the same choices when manually dispatched.
-Choosing `serenity` runs only the Serenity suite. Allure reports and raw
-results are uploaded with each suite's artifact.
+Choosing `serenity` uses Serenity's native report for that suite and the
+default reports for the other four. Allure reports and raw results are
+uploaded with each suite's artifact.
