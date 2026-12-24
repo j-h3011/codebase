@@ -15,7 +15,19 @@ public class GreetingPage {
     }
 
     public void open() {
-        driver.get(System.getenv().getOrDefault("BASE_URL", "http://127.0.0.1:4173/"));
+        open(null);
+    }
+
+    public void open(String defect) {
+        String base = System.getenv().getOrDefault("BASE_URL", "http://127.0.0.1:4173/");
+        if (defect != null) {
+            String[] parts = base.split("#", 2);
+            base = parts[0] + (parts[0].contains("?") ? "&" : "?") + "fixtureFault=" + defect;
+            if (parts.length == 2) {
+                base += "#" + parts[1];
+            }
+        }
+        driver.get(base);
     }
 
     public String heading() {
@@ -27,9 +39,9 @@ public class GreetingPage {
         driver.findElement(GreetingLocators.SUBMIT).click();
     }
 
-    public String result(String expected) {
+    public String result() {
         new WebDriverWait(driver, Duration.ofSeconds(10))
-            .until(ExpectedConditions.textToBe(GreetingLocators.RESULT, expected));
+            .until(ExpectedConditions.not(ExpectedConditions.textToBe(GreetingLocators.RESULT, "")));
         return driver.findElement(GreetingLocators.RESULT).getText();
     }
 }

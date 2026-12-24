@@ -8,7 +8,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 const server = http.createServer(async (request, response) => {
-  if (request.method !== "GET" || request.url !== "/") {
+  if (request.method !== "GET" || request.url.split("?", 1)[0] !== "/") {
     response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     response.end("Not found");
     return;

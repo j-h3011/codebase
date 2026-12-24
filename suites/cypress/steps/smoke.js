@@ -7,6 +7,11 @@ Given("the automation fixture is open", () => {
   greetingPage.headingShouldBe("Automation fixture");
 });
 
+Given(/^the automation fixture is open with a (behavior|locator) defect$/, (defect) => {
+  greetingPage.open(defect);
+  greetingPage.headingShouldBe("Automation fixture");
+});
+
 When("I greet {string}", (name) => {
   greetingPage.greet(new GreetingData(name));
 });

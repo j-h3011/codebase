@@ -16,10 +16,18 @@
       <p id="result" role="status"></p>
     </main>
     <script>
+      const faults = new URLSearchParams(window.location.search).getAll("fixtureFault");
+      const fault = faults[faults.length - 1];
+      const nameInput = document.querySelector("[name='name']");
+      if (fault === "locator") {
+        nameInput.id = "visitor-name";
+        document.querySelector("label[for='name']").htmlFor = nameInput.id;
+      }
+
       document.getElementById("greeting-form").addEventListener("submit", (event) => {
         event.preventDefault();
         document.getElementById("result").textContent =
-          `Hello, ${document.getElementById("name").value}!`;
+          `${fault === "behavior" ? "Goodbye" : "Hello"}, ${nameInput.value}!`;
       });
     </script>
   </body>

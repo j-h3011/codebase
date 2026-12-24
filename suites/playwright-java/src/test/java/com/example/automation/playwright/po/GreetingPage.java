@@ -15,7 +15,22 @@ public class GreetingPage {
     }
 
     public void open() {
-        page.navigate(System.getenv().getOrDefault("BASE_URL", "http://127.0.0.1:4173/"));
+        open(null);
+    }
+
+    public void open(String defect) {
+        String base = System.getenv().getOrDefault("BASE_URL", "http://127.0.0.1:4173/");
+        if (defect != null) {
+            String[] parts = base.split("#", 2);
+            base = parts[0] + (parts[0].contains("?") ? "&" : "?") + "fixtureFault=" + defect;
+            if (parts.length == 2) {
+                base += "#" + parts[1];
+            }
+            if ("locator".equals(defect)) {
+                page.setDefaultTimeout(5000);
+            }
+        }
+        page.navigate(base);
     }
 
     public String heading() {
@@ -29,9 +44,9 @@ public class GreetingPage {
         page.locator(GreetingLocators.SUBMIT).click();
     }
 
-    public String result(String expected) {
+    public String result() {
         Locator result = page.locator(GreetingLocators.RESULT);
-        assertThat(result).hasText(expected);
+        assertThat(result).not().hasText("");
         return result.textContent();
     }
 }
