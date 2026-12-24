@@ -3,14 +3,23 @@ name: Automation smoke tests
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      report:
+        description: Report format
+        type: choice
+        options: [default, cucumber, serenity, allure]
+        default: default
 
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    env:
+      REPORT: ${{ inputs.report || 'default' }}
     strategy:
       fail-fast: false
       matrix:
-        suite: [selenium, serenity, playwright-js, playwright-java, cypress]
+        suite: ${{ fromJSON(inputs.report == 'serenity' && '["serenity"]' || '["selenium","serenity","playwright-js","playwright-java","cypress"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +32,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Install JavaScript dependencies
-        if: matrix.suite == 'playwright-js' || matrix.suite == 'cypress'
+        if: matrix.suite == 'playwright-js' || matrix.suite == 'cypress' || inputs.report == 'allure'
         run: npm ci
       - name: Install Playwright browser
         if: matrix.suite == 'playwright-js'
@@ -39,6 +48,9 @@ jobs:
       - name: Install Cypress binary
         if: matrix.suite == 'cypress'
         run: npx cypress install
+      - name: Test report selection
+        if: matrix.suite == 'playwright-js'
+        run: node --test scripts/report-mode.test.cjs
       - name: Start fixture
         run: |
           node fixture/server.js > fixture.log 2>&1 &
@@ -50,19 +62,32 @@ jobs:
           exit 1
       - name: Run Selenium / TestNG
         if: matrix.suite == 'selenium'
-        run: mvn --batch-mode -pl suites/selenium test
+        run: mvn --batch-mode -pl suites/selenium -Dreport="$REPORT" test
       - name: Run Serenity / Cucumber
         if: matrix.suite == 'serenity'
-        run: mvn --batch-mode -pl suites/serenity verify
+        run: mvn --batch-mode -pl suites/serenity -Dreport="$REPORT" verify
       - name: Run Playwright JS / Cucumber
         if: matrix.suite == 'playwright-js'
         run: npm run test:playwright
       - name: Run Playwright Java / Cucumber
         if: matrix.suite == 'playwright-java'
-        run: mvn --batch-mode -pl suites/playwright-java test
+        run: mvn --batch-mode -pl suites/playwright-java -Dreport="$REPORT" test
       - name: Run Cypress / Cucumber
         if: matrix.suite == 'cypress'
         run: npm run test:cypress
+      - name: Generate Allure report
+        if: always() && inputs.report == 'allure'
+        shell: bash
+        run: |
+          case "${{ matrix.suite }}" in
+            selenium|serenity|playwright-java) results="suites/${{ matrix.suite }}/target/allure-results" ;;
+            *) results="reports/${{ matrix.suite }}/allure-results" ;;
+          esac
+          if [ -d "$results" ]; then
+            npx --no-install allure generate "$results" --output "reports/${{ matrix.suite }}/allure" --clean
+          else
+            echo "::warning::No Allure results were produced."
+          fi
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,6 +98,7 @@ jobs:
             reports/${{ matrix.suite }}/
             suites/${{ matrix.suite }}/target/cucumber-report.html
             suites/${{ matrix.suite }}/target/cucumber-report.json
+            suites/${{ matrix.suite }}/target/allure-results/
             suites/${{ matrix.suite }}/target/surefire-reports/
             suites/${{ matrix.suite }}/target/failsafe-reports/
             suites/${{ matrix.suite }}/target/site/serenity/

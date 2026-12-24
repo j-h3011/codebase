@@ -21,6 +21,13 @@ public class SmokeSteps {
         Assert.assertEquals("Automation fixture", greetingPage.heading());
     }
 
+    @Given("^the automation fixture is open with a (behavior|locator) defect$")
+    public void openFixtureWithDefect(String defect) {
+        greetingPage = new GreetingPage(driver);
+        greetingPage.open(defect);
+        Assert.assertEquals("Automation fixture", greetingPage.heading());
+    }
+
     @When("I greet {string}")
     public void greet(String name) {
         greetingPage.greet(new GreetingData(name));
@@ -28,6 +35,6 @@ public class SmokeSteps {
 
     @Then("I see {string}")
     public void checkGreeting(String expected) {
-        Assert.assertEquals(expected, greetingPage.result(expected));
+        Assert.assertEquals(expected, greetingPage.result());
     }
 }

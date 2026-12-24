@@ -15,6 +15,33 @@ the same local fixture, so the repository can be exercised before details of
 the self-heal application are available. Replace the sample scenarios and
 selectors with application-specific behavior before targeting that application.
 
+## Intentional failures
+
+Each suite has five scenarios: three passing examples and two tagged
+`@expected-failure`. The local fixture's `fixtureFault` query parameter
+simulates either a wrong greeting (`@behavior-defect`) or a changed input ID
+(`@locator-defect`). In the latter case the form still works with the new ID,
+but the test's original locator is stale.
+
+The normal suite commands and GitHub Actions intentionally run all five:
+**each suite exits unsuccessfully with two failures**, so the self-heal
+application can consume the real failures and reports. These defect scenarios
+require the supplied local fixture; another `BASE_URL` must implement the same
+fault parameter to reproduce them.
+In Allure, the locator error is reported as `broken` for Selenium, Serenity and
+both Playwright suites, and as `failed` for Cypress; consumers should handle
+both statuses.
+
+To run only the three passing scenarios, filter out the expected failures:
+
+```powershell
+mvn -pl suites/selenium "-Dcucumber.filter.tags=not @expected-failure" test
+mvn -pl suites/serenity "-Dcucumber.filter.tags=not @expected-failure" verify
+mvn -pl suites/playwright-java "-Dcucumber.filter.tags=not @expected-failure" test
+npm run test:playwright -- --tags "not @expected-failure"
+npm run test:cypress -- --expose "tags=not @expected-failure"
+```
+
 ## Suite structure
 
 Each suite separates the same responsibilities:
@@ -32,7 +59,7 @@ scenario-scoped browser setup and cleanup.
 
 ## Prerequisites
 
-- Node.js 22, 24, or 26+ and npm.
+- Node.js 22.18+, 24, or 26+ and npm.
 - JDK 25 and Maven 3.9+ for the Java suites.
 - Google Chrome for Selenium, Serenity and Cypress. Selenium Manager obtains the
   matching ChromeDriver when needed.
@@ -102,3 +129,71 @@ The GitHub Actions workflow runs all five examples against the local fixture
 and uploads reports as `reports-<suite>` artifacts, including after failures.
 It does not access the self-heal application or require application secrets.
 Reports and screenshots may contain application data; handle them accordingly.
+
+### Choosing a report
+
+Select a reporter using `-Dreport=<name>` for Maven, or `REPORT=<name>`
+for JavaScript. Existing reports are retained alongside the selected report.
+
+| Value | Availability | Result |
+| --- | --- | --- |
+| `default` | All suites | The suite's existing reports (the default when omitted). |
+| `cucumber` | All suites | Cucumber HTML and JSON; Serenity also retains its native report. |
+| `serenity` | Serenity suite only | Serenity's native report. Other suites reject this value. |
+| `allure` | All suites | Allure results in addition to the existing reports. |
+
+For example:
+
+```powershell
+mvn -pl suites/selenium "-Dreport=cucumber" test
+mvn -pl suites/serenity "-Dreport=serenity" verify
+$env:REPORT = "cucumber"
+npm run test:playwright
+npm run test:cypress
+Remove-Item Env:\REPORT
+```
+
+In bash, use `REPORT=cucumber npm run test:playwright` (or `test:cypress`).
+Unsupported report values fail rather than falling back silently. Serenity's
+native reporter is part of the Serenity framework; it is not available as a
+standalone reporter for the other suites.
+
+### Allure reports
+
+The default reports remain enabled. To additionally record Allure results,
+set `report=allure` for Maven or `REPORT=allure` for JavaScript:
+
+```powershell
+mvn -pl suites/selenium "-Dreport=allure" clean test
+mvn -pl suites/serenity "-Dreport=allure" clean verify
+mvn -pl suites/playwright-java "-Dreport=allure" clean test
+$env:REPORT = "allure"
+npm run test:playwright
+npm run test:cypress
+Remove-Item Env:\REPORT
+```
+
+In bash, use `REPORT=allure npm run test:playwright` (or `test:cypress`).
+Maven's `clean` removes previous Java results; JavaScript results accumulate in
+`reports/<suite>/allure-results`, so remove that suite's result directory
+before a fresh run if historical results are not wanted.
+
+Generate and open an HTML report after running a suite:
+
+```sh
+npx allure generate suites/selenium/target/allure-results --output reports/selenium/allure --clean
+npx allure generate suites/serenity/target/allure-results --output reports/serenity/allure --clean
+npx allure generate suites/playwright-java/target/allure-results --output reports/playwright-java/allure --clean
+npx allure generate reports/playwright-js/allure-results --output reports/playwright-js/allure --clean
+npx allure generate reports/cypress/allure-results --output reports/cypress/allure --clean
+```
+
+Open the generated `index.html` through a local HTTP server. Generate each
+suite separately: identical scenarios from different suites can otherwise be
+treated as retries. Allure result directories may contain screenshots and
+other sensitive test data. Serenity's own screenshots remain in its Serenity
+report and are not automatically attached to its Allure results.
+
+The GitHub Actions workflow offers the same choices when manually dispatched.
+Choosing `serenity` runs only the Serenity suite. Allure reports and raw
+results are uploaded with each suite's artifact.

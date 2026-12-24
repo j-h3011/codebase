@@ -5,8 +5,13 @@ class GreetingPage {
     this.page = page;
   }
 
-  async open() {
-    await this.page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/");
+  async open(defect) {
+    const url = new URL(process.env.BASE_URL || "http://127.0.0.1:4173/");
+    if (defect) {
+      url.searchParams.append("fixtureFault", defect);
+      if (defect === "locator") this.page.setDefaultTimeout(5000);
+    }
+    await this.page.goto(url.toString());
   }
 
   async heading() {
@@ -20,9 +25,9 @@ class GreetingPage {
     await this.page.locator(GreetingLocators.submit).click();
   }
 
-  async result(expected) {
+  async result() {
     const result = this.page.locator(GreetingLocators.result);
-    await result.filter({ hasText: expected }).waitFor();
+    await result.filter({ hasText: /.+/ }).waitFor();
     return result.textContent();
   }
 }

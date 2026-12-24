@@ -1,8 +1,8 @@
 import { GreetingLocators } from "../locator/greeting-locators";
 
 export const greetingPage = {
-  open() {
-    cy.visit("/");
+  open(defect) {
+    cy.visit("/", defect ? { qs: { fixtureFault: defect } } : {});
   },
 
   headingShouldBe(expected) {
