@@ -145,15 +145,15 @@ jobs:
         run: |
           suites=(selenium serenity playwright-js playwright-java cypress)
           for suite in "${suites[@]}"; do
-            if [ ! -f "site/$suite/index.html" ]; then
-              echo "::error::Missing report for $suite; the existing Pages site will not be replaced."
+            if [ ! -f "site/$suite/index.html" ] || [ ! -f "site/$suite/results/index.html" ] || [ ! -f "site/$suite/results/self-heal.json" ]; then
+              echo "::error::Missing report or structured results for $suite; the existing Pages site will not be replaced."
               exit 1
             fi
           done
           {
             echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Automation reports</title></head><body><h1>Automation reports</h1><ul>'
             for suite in "${suites[@]}"; do
-              printf '<li><a href="%s/">%s</a></li>\n' "$suite" "$suite"
+              printf '<li><a href="%s/">%s report</a> · <a href="%s/results/">structured results</a></li>\n' "$suite" "$suite" "$suite"
             done
             echo '</ul></body></html>'
           } > site/index.html
@@ -170,5 +170,5 @@ jobs:
         run: |
           echo "## Automation reports" >> "$GITHUB_STEP_SUMMARY"
           for suite in selenium serenity playwright-js playwright-java cypress; do
-            printf -- '- [%s](%s%s/)\n' "$suite" "${PAGE_URL%/}/" "$suite" >> "$GITHUB_STEP_SUMMARY"
+            printf -- '- [%s report](%s%s/) · [structured results](%s%s/results/)\n' "$suite" "${PAGE_URL%/}/" "$suite" "${PAGE_URL%/}/" "$suite" >> "$GITHUB_STEP_SUMMARY"
           done
