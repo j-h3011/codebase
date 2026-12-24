@@ -134,17 +134,31 @@ Reports and screenshots may contain application data; handle them accordingly.
 
 Each suite runs in its own matrix job. After all five finish, the workflow
 publishes their selected HTML reports to GitHub Pages, even when tests fail.
-The deployment job's **Actions summary** contains a link to each suite and the
-site index links to all five. Publication requires all five reports; missing
-reports prevent deployment rather than replacing the previous site with an
-incomplete one. Pull requests and non-default branches upload artifacts but do
-not deploy.
+The deployment job's **Actions summary** and site index link to each report and
+its browsable `results/` folder. Publication requires all five reports and their
+structured results; missing or invalid data prevents deployment rather than
+replacing the previous site with an incomplete one. Pull requests and
+non-default branches upload artifacts but do not deploy.
+
+Paste any suite's report URL (`<suite>/` or `<suite>/index.html`) into an
+updated Self Heal application for Allure, Cucumber, or Serenity failure details.
+The report HTML points Self Heal to the same-folder `results/self-heal.json`;
+the HTML remains the normal browsable report. Allure's complete generated
+report stays at `<suite>/`, with original result files and attachments linked
+under `<suite>/results/`. Allure compatibility results are built from raw
+result files, so retries are counted as separate results. For Cucumber and
+Serenity, `results/` also links to the original Cucumber JSON or combined
+Serenity outcome JSON. Self Heal limits each structured response to 2 MB;
+staging fails if the compatibility JSON exceeds that limit. Error messages and
+stack traces are available only when recorded by the reporter; some Cucumber
+reporters provide an error message without a separate stack trace.
 
 An administrator must enable **Settings > Pages > Build and deployment >
 Source: GitHub Actions**. GitHub Pages for private repositories requires an
 eligible GitHub plan. **Pages sites can be publicly accessible even when the
-repository is private**: reports, screenshots, and test data must be safe to
-publish. If not, do not enable Pages; use the workflow artifacts instead.
+repository is private**: reports, raw results, attachments, screenshots, and
+test data must be safe to publish. If not, do not enable Pages; use the workflow
+artifacts instead.
 
 The site contains the latest successful deployment, not a history of runs.
 The workflow's test jobs still fail for the two intentional failure scenarios.
